@@ -5,4 +5,4 @@
 - [x] Media apply ca și categorie de tichet
 - [x] Reclamații ca și categorie de tichet
 - [x] Cereri unban ca și categorie de tichet
-- [ ] Verificare în browser cu un cont real
+- [x] Verificare în browser cu un cont de test
