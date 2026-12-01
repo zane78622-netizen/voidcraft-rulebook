@@ -31,6 +31,7 @@ use the editor.
 
 - Homepage is a single landing page in src/routes/index.tsx; particles live in src/components/void/Particles.tsx (canvas, respects reduced motion). Why: one scrolling info page ending in the panel section.
 - Ranks live in public.ranks + public.user_roles (one rank per user); rank changes only via the set_member_rank RPC, which allows granting ranks below the caller's own weight. Why: no client-side privilege escalation.
+- GrandpaKai is permanently Developer (trigger grant_initial_founder + lock in set_member_rank); Developer and Co-Founder have "*". Why: owner request.
 - Sign-up stores the Minecraft username in auth metadata; a trigger creates public.profiles. Why: one source for usernames.
 - Section colors (BoxPvP, Survival Earth) live in public.site_colors as palette names, changed only via the set_site_color RPC (Founder, '*'); UI maps names with colorVar() in src/lib/void/ranks.ts. Why: editable from the panel without code changes.
 - Rules (regulament) live as static data in src/data/regulament.ts, shown at /regulament and /regulament/$categorie. Why: content edits without database changes.
