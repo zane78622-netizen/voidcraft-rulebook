@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      applications: {
+        Row: {
+          about: string
+          answer: string | null
+          availability: string | null
+          created_at: string
+          experience: string | null
+          id: string
+          links: string | null
+          owner_id: string
+          rank_applied: string | null
+          status: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          about: string
+          answer?: string | null
+          availability?: string | null
+          created_at?: string
+          experience?: string | null
+          id?: string
+          links?: string | null
+          owner_id?: string
+          rank_applied?: string | null
+          status?: string
+          type: string
+        }
+        Update: {
+          about?: string
+          answer?: string | null
+          availability?: string | null
+          created_at?: string
+          experience?: string | null
+          id?: string
+          links?: string | null
+          owner_id?: string
+          rank_applied?: string | null
+          status?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string

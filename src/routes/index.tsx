@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnline, SERVER_IP } from "@/lib/void/online";
 import {
-  Swords, Globe2, ShieldCheck, Ticket, FileText, Gavel, ScrollText, Megaphone, ChevronDown,
+  Swords, Globe2, ShieldCheck, Ticket, FileText, Gavel, ScrollText, Megaphone, ChevronDown, Video,
   Box, Trophy, Coins, Mountain, Users, Map, Pickaxe, Sparkles, Copy, Check, LayoutDashboard,
 } from "lucide-react";
 import { Particles } from "@/components/void/Particles";
@@ -88,7 +88,8 @@ const modes = [
 
 const panel = [
   { icon: Ticket, t: "Tichete", d: "Deschide un tichet și vorbește direct cu staff-ul.", n: "Suport" },
-  { icon: FileText, t: "Aplicații staff", d: "Aplică pentru un loc în echipă, începând cu T-Helper.", n: "Recrutări" },
+  { icon: FileText, t: "Aplicații staff", d: "Aplică pentru un loc în echipă, începând cu T-Helper, printr-un tichet în panou.", n: "Recrutări" },
+  { icon: Video, t: "Aplicații media", d: "Ai canal de YouTube, TikTok sau Twitch? Aplică pentru echipa media, printr-un tichet.", n: "Media" },
   { icon: Gavel, t: "Sancțiuni", d: "Contestă un ban sau un mute printr-un tichet de tip Contestație.", n: "Fair play" },
   { icon: ScrollText, t: "Regulament", d: "Regulile serverului, valabile pe BoxPvP și Survival Earth.", n: "Oficial" },
   { icon: Megaphone, t: "Anunțuri", d: "Află primul despre update-uri, evenimente și sezoane noi.", n: "Noutăți" },

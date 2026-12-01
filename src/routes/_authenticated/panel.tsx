@@ -166,7 +166,7 @@ function Overview({ me, rank, data, rankOf }: { me: Profile; rank: Rank | undefi
           <img src={`https://mc-heads.net/body/${encodeURIComponent(me.minecraft_username)}/120`} alt={`Skin-ul lui ${me.minecraft_username}`} className="h-40 animate-float" />
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-primary">Bine ai revenit</p>
-            <h1 className="mt-1 font-display text-4xl font-black">{me.minecraft_username}</h1>
+            <h1 className="mt-1 font-display text-2xl font-black">{me.minecraft_username}</h1>
             <div className="mt-3 flex items-center gap-3"><RankBadge rank={rank} /><span className="text-xs text-muted-foreground">Înscris pe {new Date(me.created_at).toLocaleDateString("ro-RO")}</span></div>
           </div>
         </div>
@@ -301,7 +301,25 @@ function Ranks({ ranks, roles, isFounder }: { ranks: Rank[]; roles: Data["roles"
 }
 
 const statusLabel: Record<string, string> = { Open: "Deschis", "In progress": "În lucru", Closed: "Închis" };
-const catLabel: Record<string, string> = { General: "General", BoxPvP: "BoxPvP", "Survival Earth": "Survival Earth", Report: "Raportare", Appeal: "Contestație" };
+const CATS = ["General", "BoxPvP", "Survival Earth", "Report", "Appeal", "Staff apply", "Media apply", "Complaint", "Unban"];
+const catLabel: Record<string, string> = { General: "General", BoxPvP: "BoxPvP", "Survival Earth": "Survival Earth", Report: "Raportare", Appeal: "Contestație", "Staff apply": "Staff apply", "Media apply": "Media apply", Complaint: "Reclamație", Unban: "Cerere unban" };
+const catHint: Record<string, string> = {
+  Report: "Numele jucătorului și ce regulă a încălcat.",
+  Appeal: "Explică de ce crezi că sancțiunea a fost nedreaptă.",
+  "Staff apply": "Spune-ne de ce vrei în echipă și cât timp ai liber.",
+  "Media apply": "Trimite linkul canalului și ce conținut faci.",
+  Complaint: "Descrie situația și numele jucătorului reclamat.",
+  Unban: "Scrie numele contului și de ce crezi că banul e greșit.",
+};
+const emptyExtra = { rank: "T-Helper", availability: "", discord: "", channel: "", target: "", account: "" };
+function composeBody(cat: string, e: typeof emptyExtra, body: string) {
+  const lines: string[] = [];
+  if (cat === "Staff apply") lines.push(`Rang aplicat: ${e.rank}`, `Disponibilitate: ${e.availability || "—"}`, `Discord: ${e.discord || "—"}`);
+  if (cat === "Media apply") lines.push(`Canal: ${e.channel || "—"}`);
+  if (cat === "Complaint") lines.push(`Reclamat: ${e.target || "—"}`);
+  if (cat === "Unban") lines.push(`Cont: ${e.account || "—"}`);
+  return lines.length ? `${lines.join("\n")}\n\n${body}` : body;
+}
 const permLabel: Record<string, string> = { tickets: "tichete", punishments: "sancțiuni", applications: "aplicații", staff: "staff" };
 const statusClass: Record<string, string> = { Open: "text-earth", "In progress": "text-rank-gold", Closed: "text-muted-foreground" };
 
@@ -309,12 +327,13 @@ function Tickets({ tickets, profiles, userId, isStaff }: { tickets: TicketRow[];
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: "", body: "", category: "General" });
+  const [extra, setExtra] = useState(emptyExtra);
   const create = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("tickets").insert({ ...form, owner_id: userId });
+      const { error } = await supabase.from("tickets").insert({ ...form, body: composeBody(form.category, extra, form.body), owner_id: userId });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Tichet trimis către staff"); setForm({ title: "", body: "", category: "General" }); setOpen(false); void qc.invalidateQueries({ queryKey: ["panel"] }); },
+    onSuccess: () => { toast.success("Tichet trimis către staff"); setForm({ title: "", body: "", category: "General" }); setExtra(emptyExtra); setOpen(false); void qc.invalidateQueries({ queryKey: ["panel"] }); },
     onError: () => toast.error("Tichetul nu a putut fi trimis. Verifică titlul (3–120 caractere)."),
   });
   const status = useMutation({
@@ -336,8 +355,27 @@ function Tickets({ tickets, profiles, userId, isStaff }: { tickets: TicketRow[];
       {open && (
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate(); }} className="mb-6 grid gap-3 rounded-2xl border border-border bg-card p-5">
           <select aria-label="Categorie" className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            {["General", "BoxPvP", "Survival Earth", "Report", "Appeal"].map((c) => <option key={c} value={c}>{catLabel[c] ?? c}</option>)}
+            {CATS.map((c) => <option key={c} value={c}>{catLabel[c] ?? c}</option>)}
           </select>
+          <p className="text-xs text-muted-foreground">{catHint[form.category] ?? "Scrie-ne ce ai nevoie."}</p>
+          {form.category === "Staff apply" && (
+            <>
+              <select aria-label="Rang aplicat" className={field} value={extra.rank} onChange={(e) => setExtra({ ...extra, rank: e.target.value })}>
+                {["T-Helper", "Helper"].map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+              <input aria-label="Disponibilitate" placeholder="Disponibilitate (ex. 3 ore pe zi)" className={field} value={extra.availability} onChange={(e) => setExtra({ ...extra, availability: e.target.value })} />
+              <input aria-label="Discord" placeholder="Utilizator Discord" className={field} value={extra.discord} onChange={(e) => setExtra({ ...extra, discord: e.target.value })} />
+            </>
+          )}
+          {form.category === "Media apply" && (
+            <input aria-label="Link canal" placeholder="Link către canal (YouTube, TikTok, Twitch)" required className={field} value={extra.channel} onChange={(e) => setExtra({ ...extra, channel: e.target.value })} />
+          )}
+          {form.category === "Complaint" && (
+            <input aria-label="Numele reclamat" placeholder="Numele jucătorului reclamat" required className={field} value={extra.target} onChange={(e) => setExtra({ ...extra, target: e.target.value })} />
+          )}
+          {form.category === "Unban" && (
+            <input aria-label="Cont sancționat" placeholder="Numele contului sancționat" required className={field} value={extra.account} onChange={(e) => setExtra({ ...extra, account: e.target.value })} />
+          )}
           <input aria-label="Titlu" placeholder="Titlu" required minLength={3} maxLength={120} className={field} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <textarea aria-label="Mesaj" placeholder="Descrie problema ta…" required rows={4} className={field} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
           <button disabled={create.isPending} className="justify-self-start rounded-xl bg-primary px-5 py-2 text-sm font-bold text-primary-foreground">Trimite tichetul</button>

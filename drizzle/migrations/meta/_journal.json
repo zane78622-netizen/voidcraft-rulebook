@@ -15,6 +15,20 @@
       "when": 1796121989121,
       "tag": "0001_developer_cofounder_full_perms_grandpakai_locked",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796129845988,
+      "tag": "0002_create_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796129882075,
+      "tag": "0003_tickets_add_application_categories",
+      "breakpoints": true
     }
   ]
 }

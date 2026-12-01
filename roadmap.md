@@ -1,2 +1,8 @@
 # Roadmap
-- [x] Combine rules from voidcraft-category-rules into voidcraft-minecraft-hub
+
+- [x] Numele din panou să fie mai mic
+- [x] Staff apply ca și categorie de tichet
+- [x] Media apply ca și categorie de tichet
+- [x] Reclamații ca și categorie de tichet
+- [x] Cereri unban ca și categorie de tichet
+- [ ] Verificare în browser cu un cont real
