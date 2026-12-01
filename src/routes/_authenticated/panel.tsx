@@ -111,6 +111,7 @@ function Panel() {
             </button>
             {t.id === "unban" && <div className="hidden pt-3 lg:block" />}
           </Fragment>))}
+          <p className="hidden px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground lg:block">Informații</p>
           <Link to="/regulament" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground">
             <ScrollText className="h-4 w-4" /> Regulament
           </Link>
