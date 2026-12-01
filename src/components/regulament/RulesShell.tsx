@@ -1,10 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { Particles } from "@/components/void/Particles";
+
 /** Header and footer shared by the rules pages, matching the home page's bar. */
 export function RulesShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-background font-sans text-foreground">
+    <div className="relative isolate flex min-h-screen flex-col overflow-x-hidden bg-background font-sans text-foreground">
+      <div className="pointer-events-none fixed inset-0 -z-10">
+        <Particles className="opacity-60" />
+      </div>
       <div className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-primary/15 blur-[140px]" />
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/60 backdrop-blur-xl">
         <nav
