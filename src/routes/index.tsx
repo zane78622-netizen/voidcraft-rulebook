@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "VoidCraft — Server Minecraft BoxPvP & Survival Earth" },
-      { name: "description", content: "Intră pe VoidCraft: BoxPvP competitiv, harta Survival Earth și un panou pentru tichete, ranguri și staff." },
+      { name: "description", content: "Intră pe VoidCraft: BoxPvP competitiv, harta Survival Earth și un panou pentru tichete, rankuri și staff." },
       { property: "og:title", content: "VoidCraft — BoxPvP & Survival Earth" },
       { property: "og:description", content: "BoxPvP competitiv, Survival Earth și o comunitate activă pe Discord." },
       { property: "og:type", content: "website" },
@@ -93,7 +93,7 @@ const panel = [
   { icon: Gavel, t: "Sancțiuni", d: "Contestă un ban sau un mute printr-un tichet de tip Contestație.", n: "Fair play" },
   { icon: ScrollText, t: "Regulament", d: "Regulile serverului, valabile pe BoxPvP și Survival Earth.", n: "Oficial" },
   { icon: Megaphone, t: "Anunțuri", d: "Află primul despre update-uri, evenimente și sezoane noi.", n: "Noutăți" },
-  { icon: ShieldCheck, t: "Ranguri și permisiuni", d: "Vezi echipa staff și ce poate face fiecare rang, de la T-Helper la Founder.", n: "Staff" },
+  { icon: ShieldCheck, t: "Rankuri și permisiuni", d: "Vezi echipa staff și ce poate face fiecare rank, de la T-Helper la Founder.", n: "Staff" },
 ];
 
 function useSiteColors() {
@@ -238,7 +238,7 @@ function Index() {
             </div>
           </div>
 
-          <h3 className="mt-20 text-center font-display text-3xl font-black">Rangurile serverului</h3>
+          <h3 className="mt-20 text-center font-display text-3xl font-black">Rankurile serverului</h3>
           <p className="mt-2 text-center text-muted-foreground">De la T-Helper la Founder — echipa care ține VoidCraft în viață.</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PUBLIC_RANKS.map((r) => (

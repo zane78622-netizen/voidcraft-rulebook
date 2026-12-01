@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/panel")({
   head: () => ({
     meta: [
       { title: "Panou — VoidCraft" },
-      { name: "description", content: "Profilul tău VoidCraft, ranguri, echipa staff și tichete." },
+      { name: "description", content: "Profilul tău VoidCraft, rankuri, echipa staff și tichete." },
       { property: "og:title", content: "Panou — VoidCraft" },
       { property: "og:description", content: "Panoul comunității VoidCraft." },
       { property: "og:type", content: "website" },
@@ -61,7 +61,7 @@ const tabs = [
   { id: "overview", label: "Prezentare", icon: LayoutDashboard },
   { id: "staff", label: "Echipa staff", icon: ShieldCheck },
   { id: "members", label: "Membri", icon: Users },
-  { id: "ranks", label: "Ranguri", icon: Crown },
+  { id: "ranks", label: "Rankuri", icon: Crown },
   { id: "settings", label: "Setări", icon: Settings },
   { id: "accounts", label: "Conturi", icon: KeyRound },
   { id: "tickets", label: "Tichete", icon: Ticket },
@@ -178,7 +178,7 @@ function Overview({ me, rank, data, rankOf }: { me: Profile; rank: Rank | undefi
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {[["Jucători online", online], ["Membri", data.profiles.length], ["Staff", staff.length], ["Ranguri", data.ranks.length], ["Tichete deschise", open]].map(([l, v]) => (
+        {[["Jucători online", online], ["Membri", data.profiles.length], ["Staff", staff.length], ["Rankuri", data.ranks.length], ["Tichete deschise", open]].map(([l, v]) => (
           <div key={l} className="rounded-2xl border border-border bg-card/80 p-5 backdrop-blur transition hover:-translate-y-1 hover:border-primary/60 hover:glow">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{l}</p>
             <p className="mt-2 font-display text-3xl font-black text-gradient">{v}</p>
@@ -231,14 +231,14 @@ function Members({ data, rankOf, myRank, canManage, userId }: { data: Data; rank
       const { error } = await supabase.rpc("set_member_rank", { target, new_rank: rank as string });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Rang actualizat"); void qc.invalidateQueries({ queryKey: ["panel"] }); },
+    onSuccess: () => { toast.success("Rank actualizat"); void qc.invalidateQueries({ queryKey: ["panel"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const myW = myRank?.weight ?? 0;
   const list = data.profiles.filter((p) => p.minecraft_username.toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <Title t="Membri" s={canManage ? "Oferă sau scoate ranguri sub rangul tău." : "Toți cei înregistrați pe VoidCraft."} />
+      <Title t="Membri" s={canManage ? "Oferă sau scoate rankuri sub rankul tău." : "Toți cei înregistrați pe VoidCraft."} />
       <label className="mb-5 flex max-w-sm items-center gap-2 rounded-xl border border-input bg-card px-3 py-2">
         <Search className="h-4 w-4 text-muted-foreground" />
         <input aria-label="Caută membri" placeholder="Caută numele de Minecraft…" value={q} onChange={(e) => setQ(e.target.value)} className="w-full bg-transparent text-sm outline-hidden" />
@@ -254,7 +254,7 @@ function Members({ data, rankOf, myRank, canManage, userId }: { data: Data; rank
                 <span className="truncate font-semibold">{p.minecraft_username}</span>
               </div>
               {manageable ? (
-                <select aria-label={`Rang pentru ${p.minecraft_username}`} value={r?.id ?? ""} disabled={setRank.isPending}
+                <select aria-label={`Rank pentru ${p.minecraft_username}`} value={r?.id ?? ""} disabled={setRank.isPending}
                   onChange={(e) => setRank.mutate({ target: p.id, rank: e.target.value || null })}
                   className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm">
                   <option value="">Jucător</option>
@@ -290,7 +290,7 @@ function Ranks({ ranks, roles, isFounder }: { ranks: Rank[]; roles: Data["roles"
   });
   return (
     <>
-      <Title t="Ranguri și permisiuni" s="Responsabilități clare. Acces securizat." />
+      <Title t="Rankuri și permisiuni" s="Responsabilități clare. Acces securizat." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {ranks.map((r) => (
           <div key={r.id} className="rounded-2xl border border-border bg-card p-5">
@@ -320,7 +320,7 @@ const catHint: Record<string, string> = {
 const emptyExtra = { rank: "T-Helper", availability: "", discord: "", channel: "", target: "", account: "" };
 function composeBody(cat: string, e: typeof emptyExtra, body: string) {
   const lines: string[] = [];
-  if (cat === "Staff apply") lines.push(`Rang aplicat: ${e.rank}`, `Disponibilitate: ${e.availability || "—"}`, `Discord: ${e.discord || "—"}`);
+  if (cat === "Staff apply") lines.push(`Rank aplicat: ${e.rank}`, `Disponibilitate: ${e.availability || "—"}`, `Discord: ${e.discord || "—"}`);
   if (cat === "Media apply") lines.push(`Canal: ${e.channel || "—"}`);
   if (cat === "Complaint") lines.push(`Reclamat: ${e.target || "—"}`);
   if (cat === "Unban") lines.push(`Cont: ${e.account || "—"}`);
@@ -370,7 +370,7 @@ function Tickets({ only, tickets: allTickets, profiles, userId, isStaff }: { onl
           <p className="text-xs text-muted-foreground">{catHint[form.category] ?? "Scrie-ne ce ai nevoie."}</p>
           {form.category === "Staff apply" && (
             <>
-              <select aria-label="Rang aplicat" className={field} value={extra.rank} onChange={(e) => setExtra({ ...extra, rank: e.target.value })}>
+              <select aria-label="Rank aplicat" className={field} value={extra.rank} onChange={(e) => setExtra({ ...extra, rank: e.target.value })}>
                 {["T-Helper", "Helper"].map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
               <input aria-label="Disponibilitate" placeholder="Disponibilitate (ex. 3 ore pe zi)" className={field} value={extra.availability} onChange={(e) => setExtra({ ...extra, availability: e.target.value })} />
