@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { listAccounts, setAccountPassword } from "@/lib/void/accounts.functions";
 import { toast } from "sonner";
-import { LayoutDashboard, ShieldCheck, Users, Ticket, Crown, LogOut, Search, Plus, Home, Settings, ScrollText } from "lucide-react";
+import { LayoutDashboard, ShieldCheck, Users, Ticket, Crown, LogOut, Search, Plus, Home, Settings, ScrollText, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { rankClass, skinHead, COLOR_NAMES, colorLabel, colorVar, SITE_COLOR_DEFAULTS } from "@/lib/void/ranks";
 import { useOnline } from "@/lib/void/online";
@@ -26,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/panel")({
   component: Panel,
 });
 
-type Rank = { id: string; name: string; color: string; weight: number; permissions: string[] };
+type Rank = { id: string; name: string; color: string; weight: number; permissions: string[]; system_key?: string | null };
 type Profile = { id: string; minecraft_username: string; created_at: string };
 type TicketRow = { id: string; owner_id: string; category: string; title: string; body: string; status: string; created_at: string };
 
@@ -62,6 +64,7 @@ const tabs = [
   { id: "ranks", label: "Ranguri", icon: Crown },
   { id: "tickets", label: "Tichete", icon: Ticket },
   { id: "settings", label: "Setări", icon: Settings },
+  { id: "accounts", label: "Conturi", icon: KeyRound },
 ] as const;
 type Tab = (typeof tabs)[number]["id"];
 
@@ -97,7 +100,7 @@ function Panel() {
       <aside className="relative z-10 border-b border-border bg-card/60 p-5 lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
         <Link to="/" className="font-display text-lg font-black tracking-wider">VOID<span className="text-gradient">CRAFT</span></Link>
         <nav className="mt-6 flex gap-1 overflow-x-auto lg:flex-col">
-          {tabs.map((t) => (
+          {tabs.filter((t) => t.id !== "accounts" || myRank?.system_key === "developer").map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)}
               className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === t.id ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
               <t.icon className="h-4 w-4" /> {t.label}
@@ -133,6 +136,7 @@ function Panel() {
             {tab === "members" && <Members data={data} rankOf={rankOf} myRank={myRank} canManage={can("staff")} userId={userId} />}
             {tab === "ranks" && <Ranks ranks={data.ranks} roles={data.roles} isFounder={can("*")} />}
             {tab === "tickets" && <Tickets tickets={data.tickets} profiles={data.profiles} userId={userId} isStaff={can("tickets")} />}
+            {tab === "accounts" && myRank?.system_key === "developer" && <Accounts profiles={data.profiles} />}
             {tab === "settings" && <SettingsTab siteColors={data.siteColors} isFounder={can("*")} />}
             <button onClick={() => void signOut()} className="mt-10 flex items-center gap-2 text-sm text-muted-foreground hover:text-destructive lg:hidden"><LogOut className="h-4 w-4" /> Deconectare</button>
           </>
@@ -413,6 +417,45 @@ function SettingsTab({ siteColors, isFounder }: { siteColors: Record<string, str
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+function Accounts({ profiles }: { profiles: Profile[] }) {
+  const fetchAccounts = useServerFn(listAccounts);
+  const savePw = useServerFn(setAccountPassword);
+  const { data: accounts, isLoading, error } = useQuery({ queryKey: ["accounts"], queryFn: () => fetchAccounts() });
+  const [q, setQ] = useState("");
+  const [pw, setPw] = useState<Record<string, string>>({});
+  const change = useMutation({
+    mutationFn: (v: { userId: string; password: string }) => savePw({ data: v }),
+    onSuccess: (_r, v) => { toast.success("Parola contului a fost schimbată"); setPw((s) => ({ ...s, [v.userId]: "" })); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const nameOf = (id: string) => profiles.find((p) => p.id === id)?.minecraft_username ?? "—";
+  const list = (accounts ?? []).filter((a) => `${nameOf(a.id)} ${a.email}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <>
+      <Title t="Conturi" s="Vizibil doar pentru Developer. Schimbă parola oricărui cont." />
+      <input aria-label="Caută cont" placeholder="Caută după nume sau email" value={q} onChange={(e) => setQ(e.target.value)}
+        className="mb-4 w-full max-w-md rounded-xl border border-input bg-background px-3 py-2 text-sm" />
+      {isLoading && <p className="text-sm text-muted-foreground">Se încarcă…</p>}
+      {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
+      <div className="grid gap-3">
+        {list.map((a) => (
+          <form key={a.id} onSubmit={(e: FormEvent) => { e.preventDefault(); change.mutate({ userId: a.id, password: pw[a.id] ?? "" }); }}
+            className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:flex sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <img src={skinHead(nameOf(a.id) === "—" ? "Steve" : nameOf(a.id), 40)} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+              <div className="min-w-0"><p className="truncate font-bold">{nameOf(a.id)}</p><p className="truncate text-xs text-muted-foreground">{a.email}</p></div>
+            </div>
+            <input type="password" aria-label={`Parolă nouă pentru ${nameOf(a.id)}`} placeholder="Parolă nouă (minim 8)" minLength={8} required autoComplete="new-password"
+              value={pw[a.id] ?? ""} onChange={(e) => setPw((s) => ({ ...s, [a.id]: e.target.value }))}
+              className="rounded-xl border border-input bg-background px-3 py-2 text-sm" />
+            <button disabled={change.isPending} className="rounded-xl bg-grad px-4 py-2 text-sm font-bold text-primary-foreground">Schimbă parola</button>
+          </form>
+        ))}
+      </div>
     </>
   );
 }

@@ -15,7 +15,7 @@ export const PUBLIC_RANKS = [
   { name: "Founder", color: "violet", d: "Fondatorul serverului" },
   { name: "Co-Founder", color: "gold", d: "Conduce rețeaua" },
   { name: "Developer", color: "cyan", d: "Dezvoltă pluginurile și site-ul" },
-  { name: "T-Manager", color: "pink", d: "Manager în probă" },
+  { name: "T-Manager", color: "pink", d: "Coordonează managerii" },
   { name: "Manager", color: "pink", d: "Coordonează echipa staff" },
   { name: "Secretar", color: "cyan", d: "Gestionează aplicațiile și documentele staff" },
   { name: "Admin", color: "red", d: "Aplică sancțiuni și administrează serverul" },
