@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listAccounts, setAccountPassword } from "@/lib/void/accounts.functions";
 import { toast } from "sonner";
-import { LayoutDashboard, ShieldCheck, Users, Ticket, Crown, LogOut, Search, Plus, Home, Settings, ScrollText, KeyRound } from "lucide-react";
+import { LayoutDashboard, ShieldCheck, Users, Ticket, Crown, LogOut, Search, Plus, Home, Settings, ScrollText, KeyRound, Crosshair, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { rankClass, skinHead, COLOR_NAMES, colorLabel, colorVar, SITE_COLOR_DEFAULTS } from "@/lib/void/ranks";
 import { useOnline } from "@/lib/void/online";
@@ -62,10 +62,13 @@ const tabs = [
   { id: "staff", label: "Echipa staff", icon: ShieldCheck },
   { id: "members", label: "Membri", icon: Users },
   { id: "ranks", label: "Ranguri", icon: Crown },
-  { id: "tickets", label: "Tichete", icon: Ticket },
   { id: "settings", label: "Setări", icon: Settings },
   { id: "accounts", label: "Conturi", icon: KeyRound },
+  { id: "tickets", label: "Tichete", icon: Ticket },
+  { id: "complaints", label: "Reclamații", icon: Crosshair },
+  { id: "unban", label: "Cereri unban", icon: AlertCircle },
 ] as const;
+const SUPPORT_TABS = ["tickets", "complaints", "unban"];
 type Tab = (typeof tabs)[number]["id"];
 
 function Panel() {
@@ -100,12 +103,14 @@ function Panel() {
       <aside className="relative z-10 border-b border-border bg-card/60 p-5 lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
         <Link to="/" className="font-display text-lg font-black tracking-wider">VOID<span className="text-gradient">CRAFT</span></Link>
         <nav className="mt-6 flex gap-1 overflow-x-auto lg:flex-col">
-          {tabs.filter((t) => t.id !== "accounts" || myRank?.system_key === "developer").map((t) => (
+          {tabs.filter((t) => t.id !== "accounts" || myRank?.system_key === "developer").map((t) => (<Fragment key={t.id}>
+            {t.id === "tickets" && <p className="hidden px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground lg:block">Suport</p>}
             <button key={t.id} onClick={() => setTab(t.id)}
               className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === t.id ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
               <t.icon className="h-4 w-4" /> {t.label}
             </button>
-          ))}
+            {t.id === "unban" && <div className="hidden pt-3 lg:block" />}
+          </Fragment>))}
           <Link to="/regulament" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground">
             <ScrollText className="h-4 w-4" /> Regulament
           </Link>
@@ -135,7 +140,7 @@ function Panel() {
             {tab === "staff" && <StaffList data={data} rankOf={rankOf} />}
             {tab === "members" && <Members data={data} rankOf={rankOf} myRank={myRank} canManage={can("staff")} userId={userId} />}
             {tab === "ranks" && <Ranks ranks={data.ranks} roles={data.roles} isFounder={can("*")} />}
-            {tab === "tickets" && <Tickets tickets={data.tickets} profiles={data.profiles} userId={userId} isStaff={can("tickets")} />}
+            {SUPPORT_TABS.includes(tab) && <Tickets key={tab} only={tab === "complaints" ? "Complaint" : tab === "unban" ? "Unban" : undefined} tickets={data.tickets} profiles={data.profiles} userId={userId} isStaff={can("tickets")} />}
             {tab === "accounts" && myRank?.system_key === "developer" && <Accounts profiles={data.profiles} />}
             {tab === "settings" && <SettingsTab siteColors={data.siteColors} isFounder={can("*")} />}
             <button onClick={() => void signOut()} className="mt-10 flex items-center gap-2 text-sm text-muted-foreground hover:text-destructive lg:hidden"><LogOut className="h-4 w-4" /> Deconectare</button>
@@ -323,17 +328,21 @@ function composeBody(cat: string, e: typeof emptyExtra, body: string) {
 const permLabel: Record<string, string> = { tickets: "tichete", punishments: "sancțiuni", applications: "aplicații", staff: "staff" };
 const statusClass: Record<string, string> = { Open: "text-earth", "In progress": "text-rank-gold", Closed: "text-muted-foreground" };
 
-function Tickets({ tickets, profiles, userId, isStaff }: { tickets: TicketRow[]; profiles: Profile[]; userId: string; isStaff: boolean }) {
+function Tickets({ only, tickets: allTickets, profiles, userId, isStaff }: { only?: string | undefined; tickets: TicketRow[]; profiles: Profile[]; userId: string; isStaff: boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", body: "", category: "General" });
+  const tickets = allTickets.filter((t) => (only ? t.category === only : t.category !== "Complaint" && t.category !== "Unban"));
+  const cats = only ? [only] : CATS.filter((c) => c !== "Complaint" && c !== "Unban");
+  const startCat = only ?? "General";
+  const heading = only === "Complaint" ? "Reclamații" : only === "Unban" ? "Cereri unban" : "Tichete";
+  const [form, setForm] = useState({ title: "", body: "", category: startCat });
   const [extra, setExtra] = useState(emptyExtra);
   const create = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("tickets").insert({ ...form, body: composeBody(form.category, extra, form.body), owner_id: userId });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Tichet trimis către staff"); setForm({ title: "", body: "", category: "General" }); setExtra(emptyExtra); setOpen(false); void qc.invalidateQueries({ queryKey: ["panel"] }); },
+    onSuccess: () => { toast.success("Tichet trimis către staff"); setForm({ title: "", body: "", category: startCat }); setExtra(emptyExtra); setOpen(false); void qc.invalidateQueries({ queryKey: ["panel"] }); },
     onError: () => toast.error("Tichetul nu a putut fi trimis. Verifică titlul (3–120 caractere)."),
   });
   const status = useMutation({
@@ -349,14 +358,14 @@ function Tickets({ tickets, profiles, userId, isStaff }: { tickets: TicketRow[];
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <Title t="Tichete" s={isStaff ? "Toate tichetele jucătorilor." : "Primește ajutor de la echipa staff."} />
-        <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-xl bg-grad px-4 py-2.5 text-sm font-bold text-primary-foreground"><Plus className="h-4 w-4" /> Tichet nou</button>
+        <Title t={heading} s={isStaff ? `Toate ${only ? heading.toLowerCase() : "tichetele"} jucătorilor.` : "Primește ajutor de la echipa staff."} />
+        <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-xl bg-grad px-4 py-2.5 text-sm font-bold text-primary-foreground"><Plus className="h-4 w-4" /> {only === "Complaint" ? "Reclamație nouă" : only === "Unban" ? "Cerere nouă" : "Tichet nou"}</button>
       </div>
       {open && (
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate(); }} className="mb-6 grid gap-3 rounded-2xl border border-border bg-card p-5">
-          <select aria-label="Categorie" className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            {CATS.map((c) => <option key={c} value={c}>{catLabel[c] ?? c}</option>)}
-          </select>
+          {!only && <select aria-label="Categorie" className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            {cats.map((c) => <option key={c} value={c}>{catLabel[c] ?? c}</option>)}
+          </select>}
           <p className="text-xs text-muted-foreground">{catHint[form.category] ?? "Scrie-ne ce ai nevoie."}</p>
           {form.category === "Staff apply" && (
             <>
@@ -381,7 +390,7 @@ function Tickets({ tickets, profiles, userId, isStaff }: { tickets: TicketRow[];
           <button disabled={create.isPending} className="justify-self-start rounded-xl bg-primary px-5 py-2 text-sm font-bold text-primary-foreground">Trimite tichetul</button>
         </form>
       )}
-      {!tickets.length && <p className="text-muted-foreground">Încă nu există tichete.</p>}
+      {!tickets.length && <p className="text-muted-foreground">Încă nu există {only ? heading.toLowerCase() : "tichete"}.</p>}
       <div className="space-y-3">
         {tickets.map((t) => (
           <div key={t.id} className="rounded-2xl border border-border bg-card p-5">
